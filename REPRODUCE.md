@@ -11,7 +11,26 @@ python3 -m venv .venv
 
 No credentials are needed to reproduce the analysis from the files in `data/`. Re-running the AI experiments needs a `GEMINI_API_KEY` for Gemini; the Claude trials were collected through Claude Code sub-agents and cannot be re-run by script (see "What cannot be reproduced exactly").
 
-## Where each result comes from
+## Current results: December 7, 2026 rerun
+
+The [report](https://research.danielguo.xyz/) uses only these files for its AI results.
+
+| Result | Script | Output |
+|---|---|---|
+| Estimates by prompt, rank agreement, region names, order | `analyze_v2_rerun.py` | `data/v2_rerun.json` |
+| What the models recall about the counts | `recall_test.py`, `analyze_recall.py` | `data/recall_*.json`, `data/recall_test.json` |
+| Contamination diagnostics | `build_site_v2.py` | `site/data/v2_site.json` (`contamination`) |
+| Claude trials | `ai_estimate_claude_cli.py` | `data/ai_estimates_claude_*_v2.json` |
+| Gemini Flash-Lite trials | `ai_estimate_gemini.py` | `data/ai_estimates_gemini_*_v2.json` |
+| Gemini Pro trials | `ai_estimate_gemini.py` | `data/ai_estimates_gemini_*_v2pro.json` |
+
+The observed-data results (`compute_*.py`) were not affected by the contamination.
+
+## Superseded trials
+
+Everything below documents the September and November trials and the manuscript version built on them. The Claude trials in it were not blind: Claude Code sub-agents ran inside this project's folder, which loaded the project's notes and earlier results into the model's context. The Gemini trials ran through the API and were not exposed, but they used an earlier prompt that did not say how the correlation would be calculated. Do not cite these AI results as current.
+
+### Where each earlier result comes from
 
 | Manuscript item | Script | Output read by the manuscript |
 |---|---|---|
@@ -35,7 +54,7 @@ No credentials are needed to reproduce the analysis from the files in `data/`. R
 
 `verify_ai_statistics.py` recomputes the AI statistics (means, signed gaps, rank agreement, ρ with structures, group gaps, sign-flip p-values, split-half reliability, Butte ranks, paired changes) directly from the raw trial files without importing any other project script. It was used to check every AI number in the manuscript on 2026-11-06.
 
-## Raw model outputs
+### Earlier raw model outputs
 
 Every file below stores the exact prompt (`prompt`), the model string (`model`), the run date, and every trial's per-CoC answers (`trials`).
 
@@ -53,7 +72,7 @@ Every file below stores the exact prompt (`prompt`), the model string (`model`),
 
 Gemini prompts are built by `ai_estimate_gemini.py` (`build_prompt`). Anonymous codes: `anon_codes()` in the same file (R01-R44 shuffled with `random.Random(20261105)`, assigned to CoCs in CoC-number order; regions are listed in code order).
 
-## What cannot be reproduced exactly
+### What cannot be reproduced exactly
 
 - The exact Claude model version behind the `sonnet` alias on 2026-09-30 and 2026-11-05 was not recorded.
 - No sampling parameters (temperature, top-p) were set for either model; the defaults in effect were not recorded.

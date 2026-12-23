@@ -1,39 +1,53 @@
-# Do Wildfires Show Up in California's Homeless Counts?
+# Do wildfires show up in California's homeless counts?
 
-A data project comparing HUD homeless counts for California's 44 Continuums of Care (CoCs) with CAL FIRE wildfire records, 2007–2024, and testing how well AI models estimate the relationship without seeing the counts.
+An analysis of HUD homeless counts and CAL FIRE wildfire records for California's 44 Continuums of Care (CoCs), 2007–2024, and a test of whether AI models can estimate the relationship without seeing the counts.
 
-**Live dashboard:** https://research.danielguo.xyz/
+**[Read the interactive report](https://research.danielguo.xyz/)** · [Reproduce the results](REPRODUCE.md) · Working draft
 
-## Key findings
+![Map of California's Continuums of Care shaded by 2024 homeless count, with that year's fire perimeters outlined in red](docs/dashboard-map.webp)
 
-- Fire exposure shows no detectable pooled association with Point-in-Time homeless counts across California's 44 CoCs (acres burned r = 0.027; structures destroyed r = 0.003).
-- The one fixed-effects estimate that reaches significance depends entirely on Butte County, and its timing pairs the Camp Fire with a count taken before it, so it is not a Camp Fire effect.
-- A neutral prompt lowers the AI's estimates but does not make them follow the data. Without the original prompt's list of housing-loss mechanisms and its "not a hedge toward zero" instruction, Claude's estimate fell in all 40 compared CoCs, but its average (0.14) stayed more than twice the observed average (0.06). The excess sits where fires destroyed the most homes: +0.22 in the 10 CoCs with 1,000 or more structures destroyed (exact permutation p = 0.012), against −0.06 in the 15 with fewer than 100. Gemini matched the observed average under the neutral prompt, yet its estimates still rose with destruction.
-- Under the original prompt, Claude averaged 0.28 in the first batch (0.20 when re-run in the same batch as the neutral prompt) and overstated the observed correlation by 0.22 (+0.14 in the same-batch re-run). Under the neutral prompt, both models' estimates still track structures destroyed (Spearman ρ = 0.77 for Claude, 0.78 for Gemini), while the observed correlation does not (ρ = −0.13). I interpret this as consistent with causal bias: a plausible story about destroyed homes shapes the estimate, and neutral wording lowers its size without removing it.
-- The acreage histories the models were shown explain 55–67% of the rank variation in the estimates, but structures destroyed still adds explanatory power (partial ρ 0.50 to 0.64). Its independent association with the gap between estimate and observed r is weaker (neutral Claude p = 0.055; Gemini p = 0.13 to 0.25; exploratory, uncorrected). The data support a persistent pattern in the estimates more clearly than an independent effect of destruction on the error.
-- Hiding the region names (same-day batches, November 5) did not lower either model's estimates, and they still rose with destruction (Claude ρ = 0.66 hidden vs 0.83 shown; Gemini 0.59 vs 0.76). What disappeared was the part of the destruction link that the acreage numbers could not explain (partial ρ: Claude 0.66 → 0.33, Gemini 0.49 → 0.07), and Butte County dropped from the top of both rankings. Most of the pattern comes from treating bigger fires as evidence of a stronger relationship; recognizing famous places adds the rest. The same Gemini batch gives a matched framing comparison: neutral wording lowered its mean from 0.08 to 0.05 with no change in the destruction ordering (ρ = 0.76 both).
-- PIT counts miss many people displaced by fire, so this does not show that wildfire has no effect on housing loss.
+> **Correction, December 2026.** Claude results published here before December 7, 2026 came from trials that were not blind. They ran inside this project's folder, and the agent software loaded the project's notes, including earlier results, into the model's context. All three models were rerun on December 7 and every AI result below comes from that rerun. The affected files are kept and listed in [REPRODUCE.md](REPRODUCE.md#superseded-trials).
 
-## Research question
+## Findings
 
-Can an AI model, given only a region's wildfire history, estimate the relationship between wildfire and the homeless count that HUD's data actually shows? If not, are its errors random or systematic, and where are they largest?
+**Fire barely registers in the counts.** Across 712 CoC-years, acres burned and the homeless count are essentially uncorrelated (Pearson r = 0.027). Structures destroyed gives the same answer (r = 0.003, n = 472). In a fixed-effects model, one of eight estimates is significant (p = 0.023), and it depends entirely on Butte County: without Butte, p = 0.94.
 
-Homelessness is difficult to measure, and the datasets used to represent it are shaped by specific definitions, collection methods, and institutions. It seems intuitive that destroying homes through wildfire would increase homelessness. At the CoC level, though, fire exposure shows no detectable pooled association with Point-in-Time homeless counts (acres burned r = 0.027; structures destroyed r = 0.003). A two-way fixed-effects model finds small positive estimates, and the one that reaches significance depends entirely on Butte County (its same-year timing pairs the Camp Fire with a count taken before it, so it is not a Camp Fire effect). The 2021 count is excluded throughout, because HUD let CoCs skip the unsheltered count that year and 36 of California's 44 did. PIT counts miss many people displaced by fire, so this does not show that wildfire has no effect on housing loss. The project asks whether an AI model recognizes how weak the relationship is in this data or infers a stronger one from the intuitive story.
+**A close average hid a wrong ranking.** Each model received only a region's fire history and estimated its correlation, ten times per prompt. With neutral wording:
 
-## What's in the dashboard
+| | Mean estimate | Rank agreement with observed (ρ) | ρ with structures destroyed |
+|:--|--:|--:|--:|
+| Observed | 0.06 | | −0.13 |
+| Gemini 3.5 Flash-Lite | 0.04 | 0.02 | 0.68 |
+| Claude Sonnet 5.5 | 0.11 | 0.06 | 0.08 |
+| Gemini 3.1 Pro (preview) | 0.25 | 0.38 | −0.19 |
 
-The page is laid out as a research report with numbered figures and tables:
+Flash-Lite matched the observed average but ranked regions by how destructive their fires were, an ordering the data does not show.
 
-- **Map**: a MapLibre GL JS choropleth of the 44 CoCs on a gray-scale CARTO basemap, shaded by the selected year and measure, with that year's fire perimeters. Clicking a region opens its history beside the map.
-- **Statewide trends** (Figure 1): homeless count and acres burned, 2007–2024.
-- **Fire and homeless counts** (Figures 2–3, Tables 1–2): the pooled scatter with a same-year or next-year toggle, year-by-year correlations with a Bonferroni correction and leave-one-out check, pooled correlations for acres burned and structures destroyed, and the fixed-effects estimates.
-- **AI estimates** (Figures 4–7, Tables 3–4): each CoC's AI estimate against its observed correlation, error by stated confidence, a recency check, and the comparison across models and prompts. A sortable table lists every CoC.
-- **The neutral prompt** (Figure 8, Table 5): each CoC's original and neutral-prompt estimates beside its observed correlation, sorted by structures destroyed, and the gap in each destruction group for every model and prompt, with exact permutation tests computed in the browser.
-- **Where the AI is most wrong** (Figure 9, Tables 6–7): the AI's estimate and the observed correlation plotted against structures destroyed, a test of whether observed correlations differ across CoCs beyond sampling noise, and rank correlations with census and insurance measures.
-- **Input control** (Table 8): rank regressions testing whether five features of the acreage histories the models saw account for the destruction pattern.
-- **Named vs. anonymous regions** (Table 9): the same-day test of whether the destruction pattern comes from recognizing place names, for both models.
-- **Butte County** (Figure 10): the Camp Fire against Butte County's count.
-- **Data and methods**, limitations, data downloads, and a suggested citation.
+**The best ranking came from memory.** Gemini Pro was the only model whose ranking agreed with the observed one. Asked separately, it could recall much of HUD's count data, and once those recalled counts were held constant its agreement fell from 0.38 to 0.05.
+
+**The leak changed the conclusion.** Inside the project folder, Claude's estimates tracked destruction at ρ ≈ 0.8. The same model and prompt in an empty folder gave 0.19 to 0.32.
+
+## What this does not show
+
+- It does not show that wildfire has no effect on housing loss. Point-in-Time counts miss many displaced people, such as those staying with relatives or in paid hotels.
+- It cannot show that any single model estimate is wrong. Each observed correlation rests on at most 17 years, and only 3 of 40 confidence intervals exclude zero.
+- The results describe three specific model versions on one day.
+
+## How it works
+
+```mermaid
+flowchart LR
+    HUD["HUD counts and<br/>CoC boundaries"] --> JOIN["Spatial join:<br/>fire to region and year"]
+    FIRE["CAL FIRE perimeters<br/>and damage records"] --> JOIN
+    JOIN --> TRUTH["Observed correlations<br/>and fixed effects"]
+    JOIN -->|"fire history only"| MODELS["Three AI models,<br/>five prompts, ten trials"]
+    TRUTH --> COMPARE["Compare estimates<br/>with observed"]
+    MODELS --> COMPARE
+    RECALL["Recall test:<br/>region names only"] --> COMPARE
+    COMPARE --> SITE["Interactive report"]
+```
+
+Each fire's acreage is split between the CoCs it burned in, by area of overlap. The 2021 count is excluded because HUD let CoCs skip the unsheltered count that year and 36 of California's 44 did. The models never receive homeless counts, observed correlations or structure-damage records.
 
 ## Data sources
 
@@ -45,36 +59,29 @@ The page is laid out as a research report with numbered figures and tables:
 
 Fire acreage is attributed to CoCs by a spatial join (`join_fires_to_coc.py`): each fire perimeter is intersected against all 44 CoC polygons and its acreage is split proportionally where a fire straddles more than one CoC. This is what makes the correlation "real" — fires *within a CoC's boundary* — rather than a statewide fire-total vs. statewide-homeless comparison.
 
-## Methodology (AI vs. ground truth)
+## Run it
 
-1. `compute_fire_influence.py` computes the ground-truth per-CoC Pearson r / Spearman ρ / linear fit between fire acreage and PIT homeless count, directly from the joined data.
-2. `ai_estimate_influence.py` sends Claude each CoC's name and fire history (year → acres burned) *only* — no PIT counts — and asks it to independently estimate that CoC's Pearson r.
-3. `compare_ai_vs_ground_truth.py` diffs the AI's estimate against the real value per CoC (signed error, absolute error, and a exaggerates / underestimates / sign-flip / roughly-matches classification) and computes the statewide bias summary the dashboard's "AI vs. ground truth" panel renders.
-
-Follow-up runs (`ai_estimate_gemini.py`, `compare_ai_conditions.py`) repeat the test with a paragraph describing what the PIT count measures, and on a second model (Gemini). Adding the description lowered Claude's average estimate from 0.28 to 0.19 against an observed 0.06; Gemini 3.5 Flash-Lite estimated 0.13 and 0.06. A neutral prompt without the original's list of housing-loss mechanisms and its "not a hedge toward zero" instruction lowered Claude's estimate in every region (−0.06, compared with the original prompt re-run in the same batch) and removed 44% of its overstatement (+0.14 to +0.08); on Gemini the neutral prompt brought the average estimate to the observed value. Both models' estimates still rose with structures destroyed, and no model could rank regions by their observed relationship.
-
-To test whether the remaining overstatement is concentrated where fires were most destructive, CoCs are grouped by structures destroyed in 2013–2024 (fewer than 100, 100–999, 1,000 or more) and compared with exact permutation tests: a sign-flip test that the mean gap in the 1,000+ group is above zero, and a two-group test that it is larger than in the <100 group. The dashboard computes these from `site/data/error_heterogeneity.json` and `site/data/ca_coc_covariates.json`. The groups were defined in an earlier analysis of the original-prompt results, so these tests were not pre-registered.
-
-`analyze_input_feature_control.py` tests the most direct alternative explanation for the destruction pattern: the models were shown acreage lists, and CoCs with more destruction tend to have larger fires. It rebuilds five features of each list (total acres, largest single year, number of fire years, standard deviation, total fire count) and fits rank regressions of each condition's estimate and gap with and without structures destroyed, with partial rank correlations, leave-one-out R², a leave-Butte-out refit, and 20,000-permutation residual tests. It is exploratory and uncorrected for multiple comparisons.
-
-`analyze_anonymization.py` and `analyze_gemini_matched.py` analyze the November 5 follow-up: Claude (10 named + 10 anonymous neutral trials, launched together) and Gemini (original, neutral, and anonymous neutral, 10 trials each, plus a 6-trial replication the same day). The anonymous prompt replaces each CoC name and number with a shuffled code (seed 20261105) and lists the regions in code order instead of CoC-number order; the instructions are unchanged, and the fire years and acreages stay, so it removes names, not every clue. The November 5 named runs use the same neutral prompt as September 30 but came out higher for Claude (mean 0.16 vs. 0.14), so anonymous runs are compared only with same-day named runs.
-
-`analyze_error_heterogeneity.py` asks where the AI's error is largest. The observed per-CoC correlations do not vary beyond sampling noise (Cochran's Q), so the variation in error comes almost entirely from the AI side. The AI's estimate tracks structures destroyed (Spearman ρ = 0.80 for Claude) and rurality; after holding those fixed, no census or insurance measure predicts it. The AI overstates most in the CoCs with the most destructive fires.
-
-This arm is optional. The Claude script needs `ANTHROPIC_API_KEY` and the Gemini script needs `GEMINI_API_KEY`; see the pipeline run order below.
-
-## Running locally
+View the report locally. It has to be served over HTTP because the page fetches its data files.
 
 ```bash
 python3 -m http.server 8000
-# open http://localhost:8000/
 ```
 
-Must be served over HTTP (not opened as a `file://` URL), since the page `fetch()`s its data files. Regenerating `site/data/` (already checked in) means running the pipeline below.
+Recompute the main statistics from the checked-in data. No API keys are needed.
 
-## Pipeline
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python compute_fire_influence.py
+.venv/bin/python compute_structures_damage_influence.py
+.venv/bin/python compute_panel_fe.py
+git diff --exit-code data/   # no output means the results match
+```
 
-Run in this order; each step reads the previous step's output in `data/`:
+<details>
+<summary>Full pipeline, from raw downloads</summary>
+
+Collect and join the data:
 
 ```bash
 .venv/bin/python we.py                    # HUD: CoC boundaries + PIT/HIC/veteran CSVs -> data/
@@ -85,29 +92,44 @@ Run in this order; each step reads the previous step's output in `data/`:
 .venv/bin/python join_fires_to_coc.py     # spatial join: attributes fire acreage to CoC regions -> data/ca_fires_by_coc_year.csv
 .venv/bin/python fetch_dins.py            # CAL FIRE DINS: structure-damage inspection points (2013+) -> data/ca_dins_structures.geojson
 .venv/bin/python join_dins_to_coc.py      # spatial join: counts destroyed structures per CoC-year -> data/ca_structures_damage_by_coc_year.csv
+.venv/bin/python build_coc_covariates.py     # ACS tract demographics + CDI insurance nonrenewals + fire totals per CoC -> data/ca_coc_covariates.csv
+```
+
+Observed relationship and its uncertainty:
+
+```bash
 .venv/bin/python compute_fire_influence.py       # ground-truth stats: per-CoC + statewide Pearson r/Spearman rho/linear fit -> data/ground_truth_fire_influence.json
 .venv/bin/python compute_yearly_fire_influence.py # per-year (not pooled) cross-sectional Pearson r across all CoCs, + leave-one-out outlier check -> data/yearly_fire_influence.json
 .venv/bin/python compute_structures_damage_influence.py # robustness check: same Pearson r/rho design, structures-destroyed (2013-2024) instead of acres-burned -> data/ground_truth_structures_influence.json
 .venv/bin/python compute_panel_fe.py            # stricter check: two-way (CoC + year) fixed-effects regression, CoC-clustered SEs, acres + structures, lag0/lag1, log/level -> data/panel_fe_influence.json
-.venv/bin/python ai_estimate_influence.py        # optional, needs ANTHROPIC_API_KEY: per-CoC LLM influence estimate from fire history alone (PIT data withheld) -> data/ai_fire_influence_estimates.json
-.venv/bin/python compare_ai_vs_ground_truth.py   # optional, needs the previous two: diffs AI estimates against ground truth -> data/ai_vs_ground_truth.json
-.venv/bin/python ai_estimate_gemini.py --condition all --model gemini-3.5-flash-lite  # optional, needs GEMINI_API_KEY; baseline, pit_informed, neutral -> data/ai_estimates_gemini_<condition>.json
-.venv/bin/python compare_ai_conditions.py   # compares each model x prompt condition -> data/ai_condition_comparison.json
-.venv/bin/python build_coc_covariates.py     # ACS tract demographics + CDI insurance nonrenewals + fire totals per CoC -> data/ca_coc_covariates.csv
-.venv/bin/python analyze_error_heterogeneity.py  # where the AI-vs-observed gap is largest, and what predicts it -> data/error_heterogeneity.json
-.venv/bin/python analyze_input_feature_control.py  # do five features of the acreage histories the models saw explain the destruction pattern? -> data/input_feature_control.json
-.venv/bin/python ai_estimate_gemini.py --condition matched --model gemini-3.5-flash-lite --trials 10 --suffix _nov6  # optional: same-day Gemini original + neutral + anonymous batch (asks for the key if GEMINI_API_KEY is unset)
-.venv/bin/python analyze_anonymization.py   # named vs anonymous regions, Claude -> data/anonymization_test.json
-.venv/bin/python analyze_gemini_matched.py  # same-day Gemini batch -> data/gemini_matched_test.json
-.venv/bin/python analyze_truth_uncertainty.py  # per-CoC Fisher-z CIs + sensitivity of gap results to noise in the observed r -> data/truth_uncertainty.json
-.venv/bin/python analyze_name_effect.py  # direct test of named-minus-anonymous partial rho (CoC bootstrap + paired label-swap permutation), Claude + Gemini -> data/name_effect_test.json
-.venv/bin/python analyze_2025_sensitivity.py  # input control with 2000-2024 features, and key stats without CA-614/CA-607 (large 2025 acreage share) -> data/acreage_2025_sensitivity.json
 .venv/bin/python analyze_pit_robustness.py  # benchmark rebuilt 4 ways: drop carried-forward unsheltered CoC-years, sheltered-only, per-CoC detrended, first differences -> data/pit_robustness.json
-.venv/bin/python collect_order_test_trials.py <subagents dir> <scratchpad dir> af0459d23f684d4cf  # Nov 15 order test: transcripts -> data/ai_estimates_claude_{named,anonfixed,anon}_nov15.json
-.venv/bin/python analyze_order_test.py  # names vs region order (named / anon fixed order / anon shuffled) -> data/order_test.json
-.venv/bin/python build_site_data.py       # converts CSVs to JSON and stages everything into site/data/
-.venv/bin/python make_manuscript_figures.py  # optional, needs matplotlib: renders the manuscript's figures -> manuscript_figures/ (gitignored) and prints their statistics
+.venv/bin/python analyze_truth_uncertainty.py  # per-CoC Fisher-z CIs + sensitivity of gap results to noise in the observed r -> data/truth_uncertainty.json
 ```
+
+AI experiment, December 7 rerun. Collecting new trials needs Claude Code and a `GEMINI_API_KEY`; analyzing the saved ones needs neither. `analyze_v2_rerun.py` takes several minutes.
+
+```bash
+.venv/bin/python ai_estimate_claude_cli.py   # Claude trials, run from an empty folder with tools off
+.venv/bin/python ai_estimate_gemini.py --model gemini-3.5-flash-lite --condition v2 --clarified --temperature 1.0 --suffix _v2
+.venv/bin/python ai_estimate_gemini.py --model gemini-3.1-pro-preview --condition v2 --clarified --temperature 1.0 --suffix _v2pro
+.venv/bin/python analyze_v2_rerun.py         # -> data/v2_rerun.json
+.venv/bin/python analyze_recall.py           # -> data/recall_test.json
+.venv/bin/python build_site_data.py
+.venv/bin/python build_site_v2.py            # -> site/data/v2_site.json
+```
+
+</details>
+
+## Repository layout
+
+| Path | Contents |
+|:--|:--|
+| `index.html`, `site/data/` | The report and the data it loads |
+| `data/` | Joined datasets, saved model answers with their prompts, and computed results |
+| `we.py`, `fetch_*.py`, `join_*.py` | Data collection and spatial joins |
+| `compute_*.py` | Observed relationship |
+| `ai_estimate_*.py`, `recall_test.py` | Model trials |
+| `analyze_*.py`, `verify_ai_statistics.py` | Analysis and checks |
 
 ## License
 

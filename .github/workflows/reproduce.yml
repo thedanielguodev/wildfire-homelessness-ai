@@ -1,0 +1,27 @@
+name: Reproduce statistics
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Recompute the observed-data results
+        run: |
+          python compute_fire_influence.py
+          python compute_structures_damage_influence.py
+          python compute_panel_fe.py
+      - name: Results must match the committed files
+        run: git diff --exit-code data/

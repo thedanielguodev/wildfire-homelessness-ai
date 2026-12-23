@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: If you use this data or code, please cite it.
+title: Do wildfires show up in California's homeless counts?
+type: software
+authors:
+  - family-names: Guo
+    given-names: Daniel
+url: https://research.danielguo.xyz/
+repository-code: https://github.com/thedanielguodev/coc
+license: MIT
